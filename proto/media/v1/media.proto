@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package media.v1;
+
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "github.com/mihnpro/DatingBotProtos/gen/go/media/v1;mediav1";
+
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  info: {
+    title: "Media Service API";
+    version: "1.0.0";
+    contact: {
+      name: "Dating Bot Team";
+      url: "https://github.com/mihnpro/DatingBotProtos";
+    };
+  };
+  host: "localhost:8083";
+  schemes: HTTP;
+  schemes: HTTPS;
+  consumes: "application/json";
+  produces: "application/json";
+};
+
+// MediaService manages photo uploads and retrieval.
+// File upload is handled via a dedicated HTTP multipart endpoint (not gRPC).
+// This service exposes gRPC for read/delete operations used by other services.
+service MediaService {
+  // GetMedia returns metadata for a single media item.
+  rpc GetMedia(GetMediaRequest) returns (GetMediaResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/media/{media_id}"
+    };
+  }
+
+  // GetUserMedia returns all photos for a user, ordered by main first.
+  rpc GetUserMedia(GetUserMediaRequest) returns (GetUserMediaResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/media/user/{user_id}"
+    };
+  }
+
+  // DeleteMedia removes a photo. Caller must own the media (user_id check).
+  rpc DeleteMedia(DeleteMediaRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/api/v1/media/{media_id}"
+    };
+  }
+
+  // SetMainPhoto marks a photo as the profile's main (cover) photo.
+  rpc SetMainPhoto(SetMainPhotoRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      patch: "/api/v1/media/{media_id}/main"
+      body: "*"
+    };
+  }
+}
+
+message MediaItem {
+  int64  media_id          = 1;
+  int64  user_id           = 2;
+  string url               = 3;
+  string original_filename = 4;
+  string mime_type         = 5;
+  int64  file_size         = 6;
+  bool   is_main           = 7;
+  google.protobuf.Timestamp uploaded_at = 8;
+}
+
+message GetMediaRequest {
+  int64 media_id = 1;
+}
+
+message GetMediaResponse {
+  MediaItem media = 1;
+}
+
+message GetUserMediaRequest {
+  int64 user_id = 1;
+}
+
+message GetUserMediaResponse {
+  repeated MediaItem items = 1;
+}
+
+message DeleteMediaRequest {
+  int64 media_id     = 1;
+  int64 caller_user_id = 2;
+}
+
+message SetMainPhotoRequest {
+  int64 media_id     = 1;
+  int64 caller_user_id = 2;
+}
