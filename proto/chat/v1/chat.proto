@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package chat.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "github.com/mihnpro/DatingBotProtos/gen/go/chat/v1;chatv1";
+
+// ChatService manages conversations and messages between matched users.
+service ChatService {
+  // GetOrCreateConversation returns an existing or new conversation for a match.
+  rpc GetOrCreateConversation(GetOrCreateConversationRequest) returns (ConversationResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/chat/conversations"
+      body: "*"
+    };
+  }
+
+  // GetConversation returns a conversation by ID.
+  rpc GetConversation(GetConversationRequest) returns (ConversationResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/chat/conversations/{id}"
+    };
+  }
+
+  // GetUserConversations returns all active conversations for a user.
+  rpc GetUserConversations(GetUserConversationsRequest) returns (GetUserConversationsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/chat/conversations"
+    };
+  }
+
+  // GetMessages returns paginated messages for a conversation.
+  rpc GetMessages(GetMessagesRequest) returns (GetMessagesResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/chat/conversations/{conversation_id}/messages"
+    };
+  }
+
+  // MarkAsRead marks all unread messages in a conversation as read for a user.
+  rpc MarkAsRead(MarkAsReadRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/v1/chat/conversations/{conversation_id}/read"
+      body: "*"
+    };
+  }
+
+  // GenerateChatToken issues a short-lived HMAC token for WebSocket auth.
+  rpc GenerateChatToken(GenerateChatTokenRequest) returns (GenerateChatTokenResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/chat/token"
+    };
+  }
+}
+
+// ──────────────── Messages ────────────────
+
+message Conversation {
+  string id         = 1;
+  int64  match_id   = 2;
+  int64  user1_id   = 3;
+  int64  user2_id   = 4;
+  string status     = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message ChatMessage {
+  string id              = 1;
+  string conversation_id = 2;
+  int64  sender_id       = 3;
+  string content         = 4;
+  string content_type    = 5;
+  google.protobuf.Timestamp sent_at = 6;
+  bool   is_read         = 7;
+}
+
+message GetOrCreateConversationRequest {
+  int64 match_id  = 1;
+  int64 user1_id  = 2;
+  int64 user2_id  = 3;
+}
+
+message ConversationResponse {
+  Conversation conversation = 1;
+}
+
+message GetConversationRequest {
+  string id = 1;
+}
+
+message GetUserConversationsRequest {
+  int64 user_id = 1;
+}
+
+message GetUserConversationsResponse {
+  repeated Conversation conversations = 1;
+}
+
+message GetMessagesRequest {
+  string conversation_id = 1;
+  int32  limit           = 2;
+  int32  offset          = 3;
+}
+
+message GetMessagesResponse {
+  repeated ChatMessage messages = 1;
+}
+
+message MarkAsReadRequest {
+  string conversation_id = 1;
+  int64  user_id         = 2;
+}
+
+message GenerateChatTokenRequest {
+  int64 user_id = 1;
+}
+
+message GenerateChatTokenResponse {
+  string token   = 1;
+  int64  user_id = 2;
+}
